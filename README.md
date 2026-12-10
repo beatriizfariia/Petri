@@ -6,4 +6,4 @@ Abre no telemóvel e instala:
 - iPhone: Safari → partilhar → "Adicionar ao ecrã principal"
 - Android: Chrome → ⋮ → "Instalar aplicação"
 
-As tuas notas e tarefas ficam guardadas só no teu telemóvel. Em Percurso → "Os teus dados" podes guardar uma cópia.
+Dá para editar tudo: aulas, avaliações, cadeiras, notas, turnos e estudo (botão + e "editar"). Fica tudo guardado só no teu telemóvel. Em Percurso → "Os teus dados" podes guardar uma cópia ou voltar ao original.
