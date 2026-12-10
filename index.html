@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petri</title>
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petri">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#6b3fd4">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: agenda de estudante calma e prática
+   IDEA: a agenda de papel com marcadores por cadeira, como o horário da faculdade
+   PICTURE: o dia aberto, horas grandes à esquerda, faixas coloridas por cadeira
+   COLOUR and TYPE: branco/noite, cores das cadeiras; Outfit + Inter
+   LAYOUT: uma coluna; Dia / Semana / Avaliações; botão + para adicionar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14151a);--ink:light-dark(#1b1c22,#eceef3);--mute:light-dark(#686b78,#9a9eac);--line:light-dark(#e7e8ee,#2a2c35);--card:light-dark(#f6f6f9,#1c1e25);--acc:light-dark(#6b3fd4,#b9a1ff);
+--BMEAM:#7cbf6a;--GMI:#e27fb4;--FDM:#f0a23c;--LM1:#e9b98a;--CIM:#3f74d6;--TAM:#f2c94c;--OT:#9aa7c7;--Vida:#9aa0b0;--Trabalho:#5aa6a6;--Meu:#b9a1ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:680px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+header h1{font-size:clamp(28px,8vw,38px)}
+header p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.nav{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:20px;display:grid;place-items:center}
+.ib.txt{width:auto;padding:0 12px;font-size:14px;font-weight:600}
+nav.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;margin-bottom:18px;position:sticky;top:8px;z-index:5}
+nav.tabs{overflow-x:auto;scrollbar-width:none}nav.tabs button{flex:1 0 auto;padding:0 10px;font-size:14.5px!important;border:0;background:transparent;min-height:44px;border-radius:10px;font-weight:600;font-size:15px;cursor:pointer;color:var(--mute)}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<div class="wrap">
+<header>
+  <div><h1 id="ttl">Hoje</h1><p id="sub"></p></div>
+  <div class="nav" id="dnav"><button class="ib" data-d="-1" aria-label="Anterior">‹</button><button class="ib txt" data-d="0">Hoje</button><button class="ib" data-d="1" aria-label="Seguinte">›</button></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="dia" aria-selected="true">Dia</button>
+  <button role="tab" data-v="semana" aria-selected="false">Semana</button>
+  <button role="tab" data-v="aval" aria-selected="false">Avaliações</button>
+  <button role="tab" data-v="notas" aria-selected="false">Notas</button>
+  <button role="tab" data-v="perc" aria-selected="false">Percurso</button>
+</nav>
+
+<style>
+.it{display:grid;grid-template-columns:64px 5px minmax(0,1fr) auto;gap:10px;align-items:start;padding:11px 4px;border-bottom:1px solid var(--line)}
+.it .h{font:600 15px/1.25 Outfit,sans-serif;white-space:nowrap}.it .h small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.it .bar{align-self:stretch;border-radius:3px}
+.it .t{font-size:16px}
+.kd{display:inline-block;font:600 11px/1 Inter,sans-serif;letter-spacing:.02em;padding:3px 7px;border-radius:6px;margin-right:6px;vertical-align:2px;text-transform:uppercase}.ka{border:1px solid var(--mute);color:var(--mute)}.ke{background:#7b5cff;color:#fff}.kv{background:#e5484d;color:#fff}.kt{background:#5aa6a6;color:#fff}
+.it.aula .t{color:var(--mute)}.it .t b{font-weight:600}.it .d{display:block;font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;margin-right:6px;color:#1b1c22;vertical-align:1px}
+.it.done .t{color:var(--mute);text-decoration:line-through}
+.it.now{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px}
+.it.past:not(.done) .h{color:var(--mute)}
+.ck{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;cursor:pointer;background:var(--bg)}
+.ck:checked{background:var(--acc);border-color:var(--acc)}
+.ck:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.lks{display:block;margin-top:2px}.lk{border:0;background:none;color:var(--acc);font-size:13px;font-weight:600;cursor:pointer;padding:4px 12px 4px 0;text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1b1c22;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:88vw;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.del{display:block;border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer;padding:4px 0;text-decoration:underline}
+.pill{font:600 11px Inter,sans-serif;color:var(--acc);margin-left:6px}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--mute);margin:14px 0 0}
+.empty{padding:26px 0;color:var(--mute)}
+.wd{margin-bottom:20px}.wd h3{font-size:18px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line);cursor:pointer}
+.wd h3 small{font:500 13px Inter,sans-serif;color:var(--mute);white-space:nowrap}.wd.today h3{color:var(--acc)}
+.wr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:5px 0;font-size:14.5px}.wr .h{color:var(--mute);font-weight:600;white-space:nowrap}
+.wr.done span:last-child{text-decoration:line-through;color:var(--mute)}
+.av{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.av .dt{font:700 22px/1 Outfit,sans-serif;text-align:center}.av .dt small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.ms{margin-top:6px;font-size:14px;color:var(--mute);line-height:1.45}.ms summary{cursor:pointer;color:var(--ink,inherit);font-weight:600;font-size:13px;list-style:none}.ms summary::before{content:'▸ '}.ms[open] summary::before{content:'▾ '}.ms[open]{background:var(--card);border-radius:10px;padding:8px 10px}
+.av .w{font:600 14px Inter,sans-serif;text-align:right;white-space:nowrap}.av .w small{display:block;font-weight:400;color:var(--mute)}
+.av.past{opacity:.45}
+h3.sec{font-size:19px;margin:24px 0 4px}
+</style>
+<section id="v-dia"></section>
+<section id="v-semana" hidden></section>
+<section id="v-aval" hidden></section>
+<style>
+.uc{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.uc h3{font-size:19px;display:flex;align-items:center;gap:8px}
+.uc .big{font:700 30px/1 Outfit,sans-serif;margin:12px 0 2px}.uc .big small{font:500 15px Inter,sans-serif;color:var(--mute)}
+.meter{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);margin:10px 0 8px}
+.meter i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--mute)}.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;align-items:center}
+.cp .v{text-align:right;font-weight:600;white-space:nowrap}.cp .v small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.cp .pend{color:var(--mute)}.cp .dt{display:block;font-size:13px;color:var(--acc);font-weight:500}
+.cp form{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}
+.cp input{width:84px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--card);font-size:16px}
+.cp button.s{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.cp .ed{border:0;background:none;color:var(--mute);font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0}
+</style>
+<section id="v-notas" hidden></section>
+<style>
+.pc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.pc .nm{font-weight:600}.pc .sub{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.pc .ects{text-align:right;font:700 20px/1 Outfit,sans-serif;white-space:nowrap}.pc .ects small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:3px}
+.stk{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:12px 0 6px}.stk i{display:block;height:100%}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 18px}
+.kp div{background:var(--card);border-radius:14px;padding:14px}.kp b{display:block;font:700 28px/1.1 Outfit,sans-serif}.kp span{font-size:13.5px;color:var(--mute)}
+</style>
+<section id="v-perc" hidden></section>
+<input type="file" id="imp" accept=".json,application/json,text/plain" hidden>
+</div>
+
+<style>
+.fab{position:fixed;right:max(18px,calc(50% - 322px));bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:32px;cursor:pointer;box-shadow:0 6px 18px rgb(80 40 160/.35);z-index:9}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.35);display:grid;align-items:end;z-index:20}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--bg);border-radius:20px 20px 0 0;padding:20px max(4vw,18px) 26px;max-width:680px;width:100%;margin:0 auto;display:grid;gap:12px}
+.sheet h2{font-size:22px}
+.sheet label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.sheet input,.sheet select{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px}
+.sheet .chk{display:flex;gap:10px;align-items:center}.sheet .chk input{min-height:0;width:22px;height:22px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<div id="toast" hidden></div>
+<button class="fab" id="fab" aria-label="Adicionar">+</button>
+<div class="sheet" id="sheet" hidden>
+  <form id="frm">
+    <h2>Adicionar à agenda</h2>
+    <label>O quê<input id="f-t" required placeholder="Ex.: rever slides de GMI"></label>
+    <div class="row2">
+      <label>Dia<input id="f-d" type="date" required></label>
+      <label>Hora<input id="f-h" type="time" value="16:00"></label>
+    </div>
+    <div class="row2">
+      <label>Duração (min)<input id="f-m" type="number" min="0" step="5" value="60"></label>
+      <label>Tipo<select id="f-c"><option>Meu</option><option>BMEAM</option><option>GMI</option><option>FDM</option><option>LM1</option><option>CIM</option><option>TAM</option><option value="Vida">Pessoal</option><option>Trabalho</option></select></label>
+    </div>
+    <label>Nota (opcional)<input id="f-n" placeholder="Ex.: levar a bata"></label>
+    <label class="chk"><input id="f-a" type="checkbox">É uma avaliação (teste, quiz ou entrega)</label>
+    <div class="acts"><button type="button" class="btn" id="f-x">Cancelar</button><button class="btn p">Guardar</button></div>
+  </form>
+</div>
+
+<script>
+{
+const W=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return key(d)};
+const mins=h=>{if(!h)return 0;const[a,b]=h.split(':').map(Number);return a*60+(b||0)};
+const hm=m=>`${Math.floor(m/60)}h${m%60?pad(m%60):''}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['BMEAM','GMI','FDM','LM1','CIM','TAM','OT','Vida','Trabalho','Meu'];
+const col=c=>`var(--${CATS.includes(c)?c:'Meu'})`;
+// horário semanal: [início, fim, cadeira, tipo, sala]
+const CL={1:[['10:30','12:00','CIM','Teórica','2.4.16'],['13:30','15:30','GMI','Aula','2.2.15'],['15:30','18:00','BMEAM','Teórica e TP','2.2.15']],
+2:[['09:00','10:00','LM1','Teórico-prática','2.4.16'],['10:00','13:00','LM1','Prática de laboratório','2.4.39']],
+3:[['09:00','11:00','GMI','Aula','2.2.19'],['11:30','13:00','FDM','Aula','2.2.15']],
+4:[['10:00','11:00','FDM','Teórico-prática','2.4.16'],['11:00','12:00','TAM','Seminário','2.4.16'],['13:00','16:00','LM1','Prática de laboratório','2.4.39']]};
+const CLASS_FROM='2026-12-07',CLASS_TO='2026-12-17',HOL={'2026-12-08':'Feriado'};
+// avaliações: [dia, hora, minutos, cadeira, título, matéria, 1, peso]
+const P=[
+["2026-12-10","10:00",0,"FDM","Quiz 3 de FDM","Matéria: aulas TP9 a TP12 (inclusive)",1,"1 valor"],
+["2026-12-10","13:00",0,"LM1","Quiz 7 de LM1","Matéria: PL22 (26 nov) e PL23 (3 dez), bloco de Fisiologia: simbioses fúngicas (micorrizas e líquenes), compostos voláteis, transportadores de amónio em leveduras. Perguntas sobretudo sobre a execução experimental · máx. 10 min",1,"0,5 val."],
+["2026-12-14","09:00",0,"CIM","Entregar o projeto de CIM","Projeto do módulo 1",1,"3 valores"],
+["2026-12-14","13:30",0,"BMEAM","Teste 2 de BMEAM","Matéria: evolução da cooperação (cooperação, cheating, mutualismo e malícia; estratégias evolutivamente estáveis e equilíbrio de Nash; complexidade das comunidades; biofilmes, vírus, colicinas, sideróforos; quorum sensing) e evolução experimental. Os artigos das TP também contam",1,"10 valores"],
+["2026-12-14","16:00",0,"GMI","Quiz 4 de GMI","Matéria: aulas teóricas T9 a T11 e a TP11. Pelo programa, devem ser expressão génica, previsão da estrutura de proteínas e redes biológicas e metabólicas. Quiz individual, sem IA",1,"1,75 val."],
+["2026-12-15","10:00",0,"LM1","Quiz 8 de LM1","Matéria: PL24 (10 dez, Fisiologia 3 · FDM). No fim da PL25 é o sorteio do tema da ADT2",1,"0,5 val."],
+["2026-12-16","09:00",0,"GMI","Entregar o relatório 2","",1,"1,5 val."],
+["2026-12-17","13:00",0,"LM1","Apresentação ADT2","20 min por grupo: contexto, objetivo, resultados, discussão e conclusões",1,"2 valores"],
+["2027-01-08","09:00",0,"FDM","Exame de FDM","Confirma a hora · Época normal · 50% da nota · obrigatório · sai tudo: regulação metabólica, transdução de energia e comunicação bacteriana; vias heterotróficas e autotróficas; adaptação fisiológica e homeostase; membranas e transporte; origem e classificação dos microrganismos; grupos de Archaea e Bacteria; filos de fungos",1,"10 valores"],
+["2027-01-13","16:30",0,"LM1","Exame de LM1","Época normal · 16:30–19:30 · sala 2.4.16. Sai tudo, com peso proporcional às horas: técnicas laboratoriais; leveduras e fungos filamentosos (identificação, enzimas, efeito de aw, sal e temperatura); operão yukE e fago SPP1; adaptação bacteriana; experiência de Lederberg; vírus em culturas celulares e PCR/RT-PCR; simbioses fúngicas; compostos voláteis; transportadores de amónio. 2.ª época: 29/01, 16:30, sala 2.2.15",1,"13 valores"],
+["2027-01-14","09:00",0,"CIM","Exame de CIM","Época normal · Módulo 1 (7 val.): conceitos de ecologia microbiana (comunidade, nicho, guilda, diversidade alfa/beta/gama, curvas de rarefação, Shannon e Simpson); simbioses e tipos de interação (cross-feeding, competição, bacteriocinas, sintrofia, holobionte; líquenes, micorrizas, Rhizobium, Vibrio fischeri–lula, microbiota intestinal); coevolução, Rainha Vermelha, transferência horizontal de genes, espécies-chave; quorum sensing, biofilmes, esporulação e células persistentes; métodos (metabarcoding vs. metagenómica, PCoA/NMDS, PERMANOVA), modelos Lotka-Volterra, One Health e resistoma, correlação vs. causalidade. Módulo 2 (10 val.)",1,"17 valores"],
+["2027-01-18","09:00",0,"TAM","Prova oral 1 de TAM","Sorteiam-se 4 temas destes seminários e escolhes 2 para responder. Seminários: 7) Vírus com impacto na saúde humana; 8) Lisinas fágicas e enzibióticos; 9) C. elegans, microbiota, patogénese e envelhecimento; 10) O mundo dos fungos; 11) Biological Security (10 dez); 12) Biological Resilience (17 dez)",1,"10 valores"],
+["2027-01-19","09:00",0,"TAM","Prova oral 2 de TAM","Sorteiam-se 4 temas destes seminários e escolhes 2 para responder. Seminários: 1) Bacterial Persistence; 2) Visualização de dados; 3) Bacteriophages: from in silico to the bench; 4) Biologia Sintética; 5) Prophage genomics and phage-bacteria dynamics; 6) Octocoral Microbiome",1,"10 valores"],
+["2027-01-26","09:00",0,"BMEAM","Recurso de BMEAM","Época de recurso",1,"recurso"]];
+let S={done:{},mine:[],mv:{}};try{const x=JSON.parse(localStorage.getItem('petri-v1')||'{}');S.done=x.done||{};S.mine=Array.isArray(x.mine)?x.mine:[];S.grades=x.grades||{};S.mv=x.mv||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('petri-v1',JSON.stringify(S))}catch(e){}};
+const items=ds=>{const wd=pd(ds).getDay(),out=[];
+if(ds>=CLASS_FROM&&ds<=CLASS_TO&&CL[wd]&&!HOL[ds])for(const c of CL[wd])out.push({id:`c|${ds}|${c[0]}|${c[2]}`,s:mins(c[0]),e:mins(c[1]),cat:c[2],t:c[3]==='Aula'?c[2]:`${c[2]} · ${c[3]}`,n:`Sala ${c[4]}`,k:'aula'});
+for(const p of P){const id=`p|${p[0]}|${p[1]}|${p[4]}`,v=p[6]?0:S.mv[id],d=v?v.d:p[0],h=v?v.h:p[1];if(d===ds)out.push({id,s:mins(h),e:mins(h)+(p[2]||0),cat:p[3],t:p[4],n:p[5]||'',k:p[6]?'aval':'tarefa',w:p[7],od:v?p[0]:0})}
+for(const m of S.mine){const v=m.a?0:S.mv[m.id],d=v?v.d:m.d,h=v?v.h:m.h;if(d===ds)out.push({id:m.id,s:mins(h),e:mins(h)+(+m.m||0),cat:m.c,t:m.t,n:m.n,k:m.a?'aval':'tarefa',mine:1,od:v?m.d:0})}
+return out.sort((a,b)=>a.s-b.s)};
+const now=new Date(),TK=key(now),NM=now.getHours()*60+now.getMinutes();
+let cur=TK,view='dia';
+const UCS=['BMEAM','GMI','FDM','LM1','CIM','TAM'];const kd=i=>i.k==='aula'?'<span class="kd ka">Aula</span>':i.k==='aval'?'<span class="kd kv">Avaliação</span>':i.k==='trab'?'<span class="kd kt">Trabalho</span>':UCS.includes(i.cat)?'<span class="kd ke">Estudo</span>':'';
+const tag=c=>`<span class="tag" style="background:${col(c)}">${esc(c==='Vida'?'Pessoal':c)}</span>`;
+const lab=ds=>{const d=pd(ds);return`${W[d.getDay()]}, ${d.getDate()} ${M[d.getMonth()]}`};
+const row=(i,ds)=>{const done=!!S.done[i.id],end=i.e>i.s?i.e:i.s+30,isNow=ds===TK&&NM>=i.s&&NM<end,past=ds<TK||(ds===TK&&NM>=end),strong=i.k==='aval';
+return`<div class="it${i.k==='aula'?' aula':''}${done?' done':''}${isNow?' now':''}${past?' past':''}"><span class="h">${hm(i.s)}${i.e>i.s?`<small>até ${hm(i.e)}</small>`:''}</span><span class="bar" style="background:${col(i.cat)}"></span><span class="t">${kd(i)}${strong?'<b>':''}${esc(i.t)}${strong?'</b>':''}${isNow?'<span class="pill">agora</span>':''}${i.n?`<span class="d">${esc(i.n)}</span>`:''}${i.od?`<span class="d">Adiado de ${esc(lab(i.od))}</span>`:''}${canAd(i)||i.od||i.mine?`<span class="lks">${canAd(i)?`<button class="lk" data-ad="${esc(i.id)}" data-ds="${ds}">adiar</button>`:''}${i.od?`<button class="lk" data-rp="${esc(i.id)}">repor</button>`:''}${i.mine?`<button class="lk" data-del="${esc(i.id)}">apagar</button>`:''}</span>`:''}</span>${i.k==='aula'||i.k==='trab'?'<span></span>':`<input type="checkbox" class="ck" data-k="${esc(i.id)}" aria-label="Feito"${done?' checked':''}>`}</div>`};
+const allAval=()=>{const a=[];for(const p of P)if(p[6])a.push({d:p[0],h:p[1],t:p[4],cat:p[3],w:p[7]||'',n:p[5]||''});for(const m of S.mine)if(m.a)a.push({d:m.d,h:m.h,t:m.t,cat:m.c,w:''});return a.sort((x,y)=>(x.d+x.h).localeCompare(y.d+y.h))};
+const days=ds=>Math.round((pd(ds)-pd(TK))/864e5);
+const canAd=i=>i.k==='tarefa'&&!S.done[i.id]&&(UCS.includes(i.cat)||!/descanso|livre|almoço/i.test(i.t));
+const busy=(ds,skip)=>items(ds).filter(x=>x.id!==skip).map(x=>{const e=x.e>x.s?x.e:x.s+60;return[x.s-(x.k==='aula'?90:15),e+(x.k==='aula'?150:x.k==='trab'?60:15)]});
+const nextAv=(i,ds)=>{let dl=null;for(const a of allAval())if(a.cat===i.cat&&(a.d>ds||(a.d===ds&&mins(a.h)>i.s))&&(!dl||a.d<dl.d||(a.d===dl.d&&a.h<dl.h)))dl=a;return dl};
+const findSlot=(i,ds)=>{const dur=Math.max(i.e-i.s,30),dl=nextAv(i,ds);
+const last=dl?dl.d:add(ds,21),lim=dl?mins(dl.h)-60:1320;let d=ds<TK?TK:add(ds,1);
+for(let n=0;n<60&&d<=last;n++,d=add(d,1)){let t=540;if(d===TK)t=Math.max(t,NM+15);if(d===ds)t=Math.max(t,i.e);t=Math.ceil(t/15)*15;const end=d===last?Math.min(1320,lim):1320,B=busy(d,i.id);
+for(;t+dur<=end;t+=15)if(!B.some(b=>t<b[1]&&t+dur>b[0]))return{d,t}}return{dl}};
+const toast=m=>{const e=document.getElementById('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>e.hidden=true,4000)};
+const adiar=(id,ds)=>{const i=items(ds).find(x=>x.id===id);if(!i)return 0;const r=findSlot(i,ds);if(!r.d)return r;S.mv[id]={d:r.d,h:pad(Math.floor(r.t/60))+':'+pad(r.t%60)};return r};
+const missed=()=>{const o=[];for(let d='2026-12-05';d<TK;d=add(d,1))for(const i of items(d))if(canAd(i)&&UCS.includes(i.cat)){const a=nextAv(i,d);if(!a||a.d>TK||(a.d===TK&&mins(a.h)>NM))o.push([i.id,d])}return o};
+const rDia=()=>{const L=items(cur);document.getElementById('ttl').textContent=cur===TK?'Hoje':cur===add(TK,1)?'Amanhã':cur===add(TK,-1)?'Ontem':W[pd(cur).getDay()][0].toUpperCase()+W[pd(cur).getDay()].slice(1);
+const n=L.filter(i=>i.k!=='aula'&&i.k!=='trab'),d=n.filter(i=>S.done[i.id]).length;
+document.getElementById('sub').textContent=lab(cur)+(HOL[cur]?' · '+HOL[cur]:'')+(n.length?` · ${d}/${n.length} feitas`:'');
+let h=L.length?L.map(i=>row(i,cur)).join(''):`<p class="empty">Nada marcado para este dia. Toca em + para adicionar.</p>`;
+if(cur===TK){const ms=missed();if(ms.length)h=`<p class="note">Ficaram por fazer <b>${ms.length}</b> ${ms.length===1?'bloco':'blocos'} de estudo de dias anteriores. <button class="lk" data-adall="1">Adiar ${ms.length===1?'':'todos'}</button></p>`+h}
+const up=allAval().find(a=>a.d>=TK);if(up){const dd=days(up.d);h+=`<p class="note">Próxima avaliação: <b>${esc(up.t)}</b> ${dd===0?'hoje':dd===1?'amanhã':'daqui a '+dd+' dias'}${up.w?' · '+esc(up.w):''}.</p>`}
+document.getElementById('v-dia').innerHTML=h};
+const rSem=()=>{const mon=add(cur,-((pd(cur).getDay()+6)%7)),sun=add(mon,6),a=pd(mon),b=pd(sun);document.getElementById('ttl').textContent='Semana';
+document.getElementById('sub').textContent=`${a.getDate()} ${M[a.getMonth()]} a ${b.getDate()} ${M[b.getMonth()]}`;
+let h='';for(let k=0;k<7;k++){const ds=add(mon,k),L=items(ds);h+=`<div class="wd${ds===TK?' today':''}"><h3 data-go="${ds}">${esc(lab(ds))}<small>${HOL[ds]||(L.length?L.length+(L.length===1?' coisa':' coisas'):'livre')} ›</small></h3>${L.map(i=>`<div class="wr${S.done[i.id]?' done':''}"><span class="h">${hm(i.s)}</span><span>${i.k==='trab'?'':kd(i)}${tag(i.cat)}${esc(i.t)}</span></div>`).join('')}</div>`}
+document.getElementById('v-semana').innerHTML=h};
+const rAval=()=>{document.getElementById('ttl').textContent='Avaliações';document.getElementById('sub').textContent='Peso e matéria de cada uma';
+const A=allAval(),r=x=>{const d=pd(x.d),dd=days(x.d);return`<div class="av${dd<0?' past':''}"><div class="dt">${d.getDate()}<small>${W[d.getDay()].slice(0,3)} ${M[d.getMonth()]}</small></div><div>${tag(x.cat)}${esc(x.t)}${x.n&&dd>=0?`<details class="ms"><summary>O que sai</summary>${esc(x.n)}</details>`:''}</div><div class="w">${esc(x.w)}<small>${dd<0?'passou':dd===0?'hoje':dd===1?'amanhã':dd+' dias'}</small></div></div>`};
+document.getElementById('v-aval').innerHTML=`<h3 class="sec" style="margin-top:0">Até ao Natal</h3>${A.filter(x=>x.d<'2027-01-01').map(r).join('')}<h3 class="sec">Janeiro</h3>${A.filter(x=>x.d>='2027-01-01').map(r).join('')}<p class="note">Época normal: 5 a 19 jan · Recurso: 22 jan a 5 fev · 2.º semestre: 15 fev</p>`};
+// notas: [id, componente, valores, escala da nota, nota recebida ou null]
+const UC=[
+{"c":"GMI","e":6,"n":"Genómica Microbiana Integrativa","p":[["g-proj","Projeto",10,20,null],["g-q1","Quiz 1",1.75,20,null],["g-q2","Quiz 2",1.75,20,null],["g-q3","Quiz 3",1.75,20,null],["g-q4","Quiz 4",1.75,20,null],["g-r1","Relatório 1",1.5,20,null],["g-r2","Relatório 2",1.5,20,null]],"note":"O projeto é eliminatório: precisas de 10 ou mais. A nota final tem de ser superior a 9,5."},
+{"c":"FDM","e":6,"n":"Fisiologia e Diversidade Microbiana","p":[["f-tr","Trabalho escrito (15%)",3,20,null],["f-ap","Apresentação oral (20%)",4,20,null],["f-q1","Quiz 1",1,1,null],["f-q2","Quiz 2",1,1,null],["f-q3","Quiz 3",1,1,null],["f-ex","Exame (janeiro)",10,20,null]],"note":"A nota final tem de ser pelo menos 9,5, calculada com tudo. O exame é obrigatório e sai a matéria toda. Não há exame oral."},
+{"c":"BMEAM","e":6,"n":"Bases Moleculares de Evolução e Adaptação","p":[["b-t1","Teste 1",10,10,null],["b-t2","Teste 2",10,10,null]]},
+{"c":"CIM","e":3,"n":"Comunidades e Interações Microbianas","p":[["c-m1e","Módulo 1 · Exame (janeiro)",7,20,null],["c-m1p","Módulo 1 · Projeto",3,20,null],["c-m2e","Módulo 2 · Exame (janeiro)",10,20,null]],"note":"O projeto do módulo 1 é entregue a 14 de dezembro."},
+{"c":"LM1","e":6,"n":"Laboratório de Microbiologia I","p":[["l-q","Quizzes 1 a 8 (contam os 6 melhores)",3,0.5,null,{"n":8,"best":6}],["l-a1","ADT 1",2,20,null],["l-a2","ADT 2",2,20,null],["l-ex","Exame (janeiro)",13,20,null]],"note":"Cada quiz vale até 0,5 valores. A nota dos quizzes é a soma dos 6 melhores. As ADT 1 e 2 valem 2 valores cada."},
+{"c":"TAM","e":3,"n":"Tópicos Avançados em Microbiologia I","p":[["t-o1","Prova oral 1 · seminários 7 a 12",10,20,null],["t-o2","Prova oral 2 · seminários 1 a 6",10,20,null]],"note":"Duas provas orais: 18 jan (seminários 7 a 12) e 19 jan (seminários 1 a 6). Em cada uma sorteiam-se 4 temas desse bloco e escolhes 2 para responder."}];
+const DT={'g-proj':'2026-11-20','f-tr':'2026-12-02','f-ap':'2026-12-02','g-q1':'2026-10-19','g-q2':'2026-11-09','g-q3':'2026-11-23','g-q4':'2026-12-14','g-r1':'2026-10-22','g-r2':'2026-12-16',
+'f-q1':'2026-10-08','f-q2':'2026-11-12','f-q3':'2026-12-10','f-ex':'2027-01-08','b-t1':'2026-11-02','b-t2':'2026-12-14',
+'c-m1p':'2026-12-14','c-m1e':'2027-01-14','c-m2e':'2027-01-14','l-q1':'2026-09-29','l-q2':'2026-10-13','l-q3':'2026-10-20','l-q4':'2026-10-27','l-q5':'2026-11-17','l-q6':'2026-11-24','l-q7':'2026-12-10','l-q8':'2026-12-15',
+'l-a1':'2026-10-29','l-a2':'2026-12-17','l-ex':'2027-01-13','t-o1':'2027-01-18','t-o2':'2027-01-19'};
+const dl=id=>{const d=DT[id];if(!d)return'<br>';const x=pd(d),n=days(d);return`<span class="dt">${W[x.getDay()].slice(0,3)}, ${x.getDate()} ${M[x.getMonth()]}${n>=0?` · ${n===0?'hoje':n===1?'amanhã':'daqui a '+n+' dias'}`:''}</span>`};
+if(!S.grades)S.grades={};let editing=null;
+const fmt=x=>(Math.round(x*100)/100).toLocaleString('pt-PT',{maximumFractionDigits:2});
+const rNotas=()=>{document.getElementById('ttl').textContent='Notas';document.getElementById('sub').textContent='Valores de 0 a 20 em cada cadeira';
+document.getElementById('v-notas').innerHTML=UC.map(u=>{let got=0,pend=0,lost=0,pn=[];
+const rows=u.p.map(([id,nm,val,sc,g0,grp])=>{
+if(grp){const per=val/grp.best,L=[];for(let i=1;i<=grp.n;i++){const gv=S.grades[id+i],dv=grp.d&&grp.d[i]!==undefined?grp.d[i]:null;L.push(gv===undefined?dv:gv)}
+const top=a=>a.sort((x,y)=>y-x).slice(0,grp.best).reduce((s,x)=>s+x,0),gr=L.filter(v=>v!==null).map(v=>v/sc*per),gG=top(gr.slice()),pot=top(L.map(v=>v===null?per:v/sc*per)),pG=pot-gG;
+got+=gG;pend+=pG;lost+=val-pot;if(pG>0.005)pn.push(nm.split(' (')[0]);
+return`<div class="cp"><span><b>${esc(nm)}</b></span><span class="v">${fmt(gG)}<small>de ${fmt(val)} valores</small></span></div>`+L.map((v,i)=>{const qid=id+(i+1),has=v!==null;return`<div class="cp" style="padding-left:12px"><span${has?'':' class="pend"'}>Quiz ${i+1}${dl(qid)}${has?`Nota: <b>${fmt(v)}/${String(sc).replace('.',',')}</b> <button class="ed" data-ed="${qid}">corrigir</button>`:'Por receber'}</span><span class="v">${has?'':'—'}</span>${!has||editing===qid?`<form data-g="${qid}" data-sc="${sc}">Nota (0 a ${String(sc).replace('.',',')})<input inputmode="decimal" aria-label="Nota do quiz ${i+1}" value="${has?String(v).replace('.',','):''}"><button class="s">Guardar</button></form>`:''}</div>`}).join('')}
+const g=S.grades[id]!==undefined?S.grades[id]:g0,has=g!==null&&g!==undefined;
+if(has){const e=g/sc*val;got+=e;lost+=val-e}else{pend+=val;pn.push(nm)}
+const form=`<form data-g="${id}" data-sc="${sc}">Nota (0 a ${sc})<input inputmode="decimal" aria-label="Nota de ${esc(nm)}" value="${has?String(g).replace('.',','):''}"><button class="s">Guardar</button></form>`;
+return`<div class="cp"><span${has?'':' class="pend"'}>${esc(nm)}${dl(id)}${has?`Nota: <b>${fmt(g)}/${sc}</b> <button class="ed" data-ed="${id}">corrigir</button>`:'Por receber'}</span><span class="v">${has?fmt(g/sc*val):'—'}<small>de ${fmt(val)} ${val===1?'valor':'valores'}</small></span>${!has||editing===id?form:''}</div>`}).join('');
+const pct=x=>(x/20*100).toFixed(2)+'%';
+return`<div class="uc"><h3>${tag(u.c)}${esc(u.n)}</h3>${u.p.length?`<div class="big">${fmt(got)} <small>de 20 valores já garantidos</small></div><div class="meter"><i style="width:${pct(got)};background:${col(u.c)}"></i><i style="width:${pct(pend)};background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 7px);opacity:.5"></i></div><div class="leg"><span style="--c:${col(u.c)}">Tens ${fmt(got)}</span><span style="--c:var(--mute)">Faltam receber ${fmt(pend)}${pn.length?' ('+esc(pn.join(', '))+')':''}</span>${lost>0.005?`<span style="--c:var(--line)">Já não contam ${fmt(lost)}</span>`:''}</div>${rows}`:''}${u.note?`<p class="note">${esc(u.note)}</p>`:''}</div>`}).join('')};
+const calc=u=>{let got=0,pend=0;for(const[id,nm,val,sc,g0,grp]of u.p){
+if(grp){const per=val/grp.best,L=[];for(let i=1;i<=grp.n;i++){const gv=S.grades[id+i]!==undefined?S.grades[id+i]:(grp.d&&grp.d[i]!==undefined?grp.d[i]:null);L.push(gv)}
+const top=a=>a.sort((x,y)=>y-x).slice(0,grp.best).reduce((s,x)=>s+x,0),gG=top(L.filter(v=>v!==null).map(v=>v/sc*per)),pot=top(L.map(v=>v===null?per:v/sc*per));got+=gG;pend+=pot-gG;continue}
+const g=S.grades[id]!==undefined?S.grades[id]:g0;if(g!==null&&g!==undefined)got+=g/sc*val;else pend+=val}
+return{got,pend,done:u.p.length>0&&pend<0.005}};
+const rPerc=()=>{document.getElementById('ttl').textContent='Percurso';document.getElementById('sub').textContent='1.º semestre do mestrado · 30 ECTS';
+const tot=UC.reduce((s,u)=>s+u.e,0);let fin=[],ects=0;
+const rows=UC.map(u=>{const c=calc(u);let st;if(c.done){const f=Math.round(c.got);fin.push([f,u.e]);if(f>=10){ects+=u.e;st=`Nota final: <b>${fmt(c.got)}</b> (${f} valores) · aprovada`}else st=`Nota final: <b>${fmt(c.got)}</b> · por aprovar`}else st=`Em curso · já garantiste ${fmt(c.got)} de 20 valores`;
+return`<div class="pc"><span>${tag(u.c)}<span class="nm">${esc(u.n)}</span></span><span class="ects">${u.e}<small>ECTS</small></span><span class="sub">Pesa ${Math.round(u.e/tot*100)}% da média do semestre · ${st}</span></div>`}).join('');
+const fe=fin.reduce((s,x)=>s+x[1],0),avg=fe?fin.reduce((s,x)=>s+x[0]*x[1],0)/fe:null;
+document.getElementById('v-perc').innerHTML=`<div class="kp"><div><b>${ects} / ${tot}</b><span>ECTS concluídos</span></div><div><b>${avg===null?'—':fmt(avg)}</b><span>${avg===null?'Média: aparece quando saírem as notas finais':'Média ponderada das cadeiras concluídas'}</span></div></div>
+<div class="stk">${UC.map(u=>`<i style="width:${u.e/tot*100}%;background:${col(u.c)}" title="${esc(u.c)}"></i>`).join('')}</div><div class="leg">${UC.map(u=>`<span style="--c:${col(u.c)}">${esc(u.c)} ${u.e}</span>`).join('')}</div>${rows}
+<p class="note">A média do mestrado é ponderada pelos créditos: as cadeiras de 6 ECTS contam o dobro das de 3 ECTS. As notas finais são calculadas a partir do separador Notas e arredondadas às unidades. Confirma no regulamento da faculdade as regras exatas de arredondamento.</p>
+<div class="uc" style="margin-top:22px"><h3>Os teus dados</h3><p class="note" style="margin-top:10px">As tuas tarefas, notas, adiamentos e o que já marcaste como feito ficam guardados só neste telemóvel, e ninguém mais os vê. Guarda uma cópia de vez em quando, e usa-a para os passar para outro telemóvel ou endereço.</p><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-exp="1">Guardar cópia</button><button class="btn" data-impb="1">Recuperar cópia</button></div></div>`};
+document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset||!f.dataset.g)return;e.preventDefault();const raw=f.querySelector('input').value.trim().replace(',','.'),sc=+f.dataset.sc;
+if(raw===''){delete S.grades[f.dataset.g]}else{const v=+raw;if(!isFinite(v)||v<0||v>sc){f.querySelector('input').setCustomValidity(`Escreve um número de 0 a ${sc}`);f.querySelector('input').reportValidity();return}S.grades[f.dataset.g]=v}
+editing=null;save();render()});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('form[data-g]'))e.target.setCustomValidity('')});
+const sel=()=>{for(const b of document.querySelectorAll('nav.tabs button'))b.setAttribute('aria-selected',b.dataset.v===view)};
+const render=()=>{for(const v of['dia','semana','aval','notas','perc'])document.getElementById('v-'+v).hidden=v!==view;document.getElementById('dnav').style.visibility=view==='aval'||view==='notas'||view==='perc'?'hidden':'visible';
+if(view==='dia')rDia();else if(view==='semana')rSem();else if(view==='aval')rAval();else if(view==='notas')rNotas();else rPerc()};
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;if(e.target.checked)S.done[k]=1;else delete S.done[k];save();render()});
+document.addEventListener('click',e=>{const t=e.target;
+if(t.dataset&&t.dataset.exp){exportar();return}
+if(t.dataset&&t.dataset.impb){document.getElementById('imp').click();return}
+if(t.dataset&&t.dataset.ed){editing=t.dataset.ed;render();return}
+if(t.dataset&&t.dataset.ad){const r=adiar(t.dataset.ad,t.dataset.ds);if(r&&r.d){save();toast(`Adiado para ${lab(r.d)} às ${hm(r.t)}`)}else toast(r&&r.dl?`Não há espaço livre antes de: ${r.dl.t}. Escolhe tu outro dia.`:'Não encontrei espaço livre nas próximas semanas.');render();return}
+if(t.dataset&&t.dataset.rp){delete S.mv[t.dataset.rp];save();toast('Bloco reposto no dia original');render();return}
+if(t.dataset&&t.dataset.adall){let ok=0,no=0;for(const[id,d]of missed()){const r=adiar(id,d);r&&r.d?ok++:no++}save();toast(`${ok} ${ok===1?'bloco adiado':'blocos adiados'}${no?` · ${no} sem espaço antes da avaliação`:''}`);render();return}
+if(t.dataset&&t.dataset.del){S.mine=S.mine.filter(m=>m.id!==t.dataset.del);delete S.done[t.dataset.del];save();render();return}
+const g=t.closest('[data-go]');if(g){cur=g.dataset.go;view='dia';sel();render();return}
+const dn=t.closest('#dnav button');if(dn){const n=+dn.dataset.d;cur=n===0?TK:add(cur,view==='semana'?n*7:n);render();return}
+const tb=t.closest('nav.tabs button');if(tb){view=tb.dataset.v;sel();render()}});
+const exportar=async()=>{const txt=JSON.stringify({app:'petri',v:1,em:new Date().toISOString(),dados:S},null,1),nome=`petri-dados-${TK}.json`;
+try{const f=new File([txt],nome,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Cópia do Petri'});toast('Cópia guardada');return}}catch(e){if(e&&e.name==='AbortError')return}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Cópia guardada nas transferências')};
+const juntar=x=>{const d=x&&x.dados?x.dados:x;if(!d||typeof d!=='object'||!('done' in d||'mine' in d||'grades' in d||'mv' in d))throw 0;
+Object.assign(S.done,d.done||{});Object.assign(S.mv,d.mv||{});Object.assign(S.grades,d.grades||{});const ids=new Set(S.mine.map(m=>m.id));for(const m of Array.isArray(d.mine)?d.mine:[])if(m&&m.id&&!ids.has(m.id))S.mine.push(m)};
+document.getElementById('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{juntar(JSON.parse(await f.text()));save();render();toast('Dados recuperados ✔')}catch(_){toast('Este ficheiro não é uma cópia do Petri')}});
+const sh=document.getElementById('sheet');
+document.getElementById('fab').addEventListener('click',()=>{document.getElementById('f-d').value=cur;sh.hidden=false;document.getElementById('f-t').focus()});
+document.getElementById('f-x').addEventListener('click',()=>{sh.hidden=true});
+sh.addEventListener('click',e=>{if(e.target===sh)sh.hidden=true});
+document.getElementById('frm').addEventListener('submit',e=>{e.preventDefault();const v=id=>document.getElementById(id).value;
+S.mine.push({id:'m|'+Date.now(),t:v('f-t').trim(),d:v('f-d'),h:v('f-h')||'09:00',m:v('f-m'),c:v('f-c'),n:v('f-n').trim(),a:document.getElementById('f-a').checked});
+save();cur=v('f-d');view='dia';sel();sh.hidden=true;e.target.reset();document.getElementById('f-h').value='16:00';document.getElementById('f-m').value='60';render()});
+let sx=null;document.addEventListener('touchstart',e=>{sx=sh.hidden?e.touches[0].clientX:null},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null||view==='aval'||view==='notas'||view==='perc')return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>80){cur=add(cur,(dx<0?1:-1)*(view==='semana'?7:1));render()}},{passive:true});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+}
+</script>
+</body>
+</html>
