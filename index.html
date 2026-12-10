@@ -145,6 +145,7 @@ h3.sec{font-size:19px;margin:24px 0 4px}
     <h2 id="u-ttl">Editar cadeira</h2>
     <div class="row2"><label>Sigla<input id="u-c" required maxlength="12" placeholder="Ex.: GMI"></label><label>ECTS<input id="u-e" inputmode="decimal" value="6"></label></div>
     <label>Nome<input id="u-n" placeholder="Nome da cadeira"></label>
+    <div class="row2"><label>Semestre<select id="u-s"><option value="1">1.º semestre</option><option value="2">2.º semestre</option></select></label><label>Cor<input id="u-cor" type="color" style="padding:4px;height:46px"></label></div>
     <h3 style="font-size:17px;margin-top:6px">Como é avaliada</h3>
     <div id="u-list"></div>
     <button type="button" class="btn" id="u-add">+ Componente</button>
@@ -223,15 +224,18 @@ const DT={'g-proj':'2026-11-20','f-tr':'2026-12-02','f-ap':'2026-12-02','g-q1':'
 'l-a1':'2026-10-29','l-a2':'2026-12-17','l-ex':'2027-01-13','t-o1':'2027-01-18','t-o2':'2027-01-19'};
 // ---------- dados editáveis: o original está acima; o que cada pessoa muda fica em S.cfg ----------
 const PAL=['#7cbf6a','#e27fb4','#f0a23c','#3f74d6','#f2c94c','#5aa6a6','#c58af0','#e5484d','#8fb3e8'];
-const col=c=>{c=c||'Meu';if(CATS.includes(c))return`var(--${c})`;let h=0;for(const x of c)h=(h*31+x.charCodeAt(0))%997;return PAL[h%PAL.length]};
+const UC2=[['ETTI','Empreendedorismo, Transferência de Tecnologia e Inovação',3,'#8d6e63'],['LM2','Laboratório de Microbiologia II',6,'#ad1457'],['MEE','Microbiologia e Engenharia de Ecossistemas',6,'#2e7d32'],['MSP','Microbiologia e Saúde Planetária',6,'#00838f'],['MSA','Microbiologia e Sustentabilidade Agroalimentar',6,'#9e9d24'],['TAM2','Tópicos Avançados em Microbiologia II',3,'#6a1b9a']].map(([c,n,e,cor])=>({c,n,e,s:2,cor,p:[]}));
+const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const v=[0,2,4].map(i=>{const x=parseInt(m[1].slice(i,i+2),16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const col=c=>{c=c||'Meu';const u=typeof CFG!=='undefined'&&CFG.uc.find(x=>x.c===c);if(u&&u.cor)return u.cor;if(CATS.includes(c))return`var(--${c})`;let h=0;for(const x of c)h=(h*31+x.charCodeAt(0))%997;return PAL[h%PAL.length]};
 const DEF=()=>JSON.parse(JSON.stringify({
 rec:Object.entries(CL).flatMap(([wd,a])=>a.map((c,i)=>({id:`c${wd}-${i}`,wd:+wd,s:c[0],e:c[1],c:c[2],t:c[3]==='Aula'?c[2]:`${c[2]} · ${c[3]}`,n:`Sala ${c[4]}`,k:'aula',from:CLASS_FROM,to:CLASS_TO}))),
 ev:P.map(p=>({id:`p|${p[0]}|${p[1]}|${p[4]}`,d:p[0],h:p[1],m:p[2]||0,c:p[3],t:p[4],n:p[5]||'',w:p[7]||''})),
 ex:{'r|c4-1|2026-12-10':{t:'TAM · Seminário: Biological Security as a Pillar of Societal Resilience',n:'Ricardo Dias (DB-FCUL) · Sala 2.4.16'},
 'r|c4-1|2026-12-17':{t:'TAM · Seminário: Biological Resilience: Protecting Life and Society',n:'Ricardo Dias (DB-FCUL) · Sala 2.4.16'}},
-uc:UC,dt:DT,hol:HOL,epocas:'Época normal: 5 a 19 jan · Recurso: 22 jan a 5 fev · 2.º semestre: 15 fev',sem:'1.º semestre'}));
+v:2,uc:UC.map(u=>({s:1,...u})).concat(UC2),dt:DT,hol:HOL,epocas:'Época normal: 5 a 19 jan · Recurso: 22 jan a 5 fev · 2.º semestre: 15 fev',sem:'1.º ano'}));
 let S={done:{},mine:[],mv:{},grades:{}};try{const x=JSON.parse(localStorage.getItem('petri-v1')||'{}');S.done=x.done||{};S.mine=Array.isArray(x.mine)?x.mine:[];S.grades=x.grades||{};S.mv=x.mv||{};if(x.cfg&&Array.isArray(x.cfg.rec))S.cfg=x.cfg}catch(e){}
-let CFG;const loadCfg=()=>{CFG=S.cfg||DEF();for(const k of['rec','ev','uc'])if(!Array.isArray(CFG[k]))CFG[k]=[];for(const k of['ex','dt','hol'])if(!CFG[k]||typeof CFG[k]!=='object')CFG[k]={};if(CFG.epocas===undefined||CFG.sem===undefined){const D=DEF();if(CFG.epocas===undefined)CFG.epocas=D.epocas;if(CFG.sem===undefined)CFG.sem=D.sem}};loadCfg();
+let CFG;const loadCfg=()=>{CFG=S.cfg||DEF();for(const k of['rec','ev','uc'])if(!Array.isArray(CFG[k]))CFG[k]=[];for(const k of['ex','dt','hol'])if(!CFG[k]||typeof CFG[k]!=='object')CFG[k]={};if((CFG.v||1)<2){for(const u of CFG.uc)if(!u.s)u.s=1;for(const u of UC2)if(!CFG.uc.some(x=>x.c===u.c))CFG.uc.push(JSON.parse(JSON.stringify(u)));if(CFG.sem==='1.º semestre')CFG.sem='1.º ano';CFG.v=2}
+if(CFG.epocas===undefined||CFG.sem===undefined){const D=DEF();if(CFG.epocas===undefined)CFG.epocas=D.epocas;if(CFG.sem===undefined)CFG.sem=D.sem}};loadCfg();
 const save=()=>{try{localStorage.setItem('petri-v1',JSON.stringify(S))}catch(e){}};
 const commit=()=>{S.cfg=CFG;save();render()};
 const ucs=()=>CFG.uc.map(u=>u.c);
@@ -245,7 +249,7 @@ return out.sort((a,b)=>a.s-b.s)};
 const now=new Date(),TK=key(now),NM=now.getHours()*60+now.getMinutes();
 let cur=TK,view='dia';
 const kd=i=>i.k==='aula'?'<span class="kd ka">Aula</span>':i.k==='aval'?'<span class="kd kv">Avaliação</span>':i.k==='trab'?'<span class="kd kt">Trabalho</span>':ucs().includes(i.cat)?'<span class="kd ke">Estudo</span>':'';
-const tag=c=>`<span class="tag" style="background:${col(c)}">${esc(c==='Vida'?'Pessoal':c)}</span>`;
+const tag=c=>{const k=col(c);return`<span class="tag" style="background:${k}${lum(k)<.3?';color:#fff':''}">${esc(c==='Vida'?'Pessoal':c)}</span>`};
 const lab=ds=>{const d=pd(ds);return`${W[d.getDay()]}, ${d.getDate()} ${M[d.getMonth()]}`};
 const edl=(i,ds)=>`<button class="lk" data-edit="${i.src}" data-sid="${esc(i.sid)}" data-ds="${ds}">editar</button>`;
 const row=(i,ds)=>{const done=!!S.done[i.id],end=i.e>i.s?i.e:i.s+30,isNow=ds===TK&&NM>=i.s&&NM<end,past=ds<TK||(ds===TK&&NM>=end),strong=i.k==='aval';
@@ -282,7 +286,8 @@ const dl=id=>{const d=CFG.dt[id];if(!d)return'<br>';const x=pd(d),n=days(d);retu
 let editing=null,edNote=null;
 const fmt=x=>(Math.round(x*100)/100).toLocaleString('pt-PT',{maximumFractionDigits:2});
 const rNotas=()=>{document.getElementById('ttl').textContent='Notas';document.getElementById('sub').textContent='Valores de 0 a 20 em cada cadeira';
-document.getElementById('v-notas').innerHTML=CFG.uc.map((u,ui)=>{let got=0,pend=0,lost=0,pn=[];
+const ord=CFG.uc.map((u,ui)=>[u,ui]).sort((a,b)=>(a[0].s||1)-(b[0].s||1)||a[1]-b[1]);
+document.getElementById('v-notas').innerHTML=ord.map(([u,ui],oi)=>{const H=oi===0||(ord[oi-1][0].s||1)!==(u.s||1)?`<h3 class="sec"${oi?'':' style="margin-top:0"'}>${u.s||1}.º semestre</h3>`:'';let got=0,pend=0,lost=0,pn=[];
 const rows=u.p.map(([id,nm,val,sc,g0,grp])=>{
 if(grp){const per=val/grp.best,L=[];for(let i=1;i<=grp.n;i++){const gv=S.grades[id+i];L.push(gv===undefined?null:gv)}
 const top=a=>a.sort((x,y)=>y-x).slice(0,grp.best).reduce((s,x)=>s+x,0),gr=L.filter(v=>v!==null).map(v=>v/sc*per),gG=top(gr.slice()),pot=top(L.map(v=>v===null?per:v/sc*per)),pG=pot-gG;
@@ -293,7 +298,7 @@ if(has){const e=g/sc*val;got+=e;lost+=val-e}else{pend+=val;pn.push(nm)}
 const form=`<form data-g="${id}" data-sc="${sc}">Nota (0 a ${sc})<input inputmode="decimal" aria-label="Nota de ${esc(nm)}" value="${has?String(g).replace('.',','):''}"><button class="s">Guardar</button></form>`;
 return`<div class="cp"><span${has?'':' class="pend"'}>${esc(nm)}${dl(id)}${has?`Nota: <b>${fmt(g)}/${sc}</b> <button class="ed" data-ed="${id}">corrigir</button>`:'Por receber'}</span><span class="v">${has?fmt(g/sc*val):'—'}<small>de ${fmt(val)} ${val===1?'valor':'valores'}</small></span>${!has||editing===id?form:''}</div>`}).join('');
 const pct=x=>(x/20*100).toFixed(2)+'%';
-return`<div class="uc"><h3>${tag(u.c)}${esc(u.n)}</h3><button class="lk" data-ucx="${ui}">editar cadeira</button>${u.p.length?`<div class="big">${fmt(got)} <small>de 20 valores já garantidos</small></div><div class="meter"><i style="width:${pct(got)};background:${col(u.c)}"></i><i style="width:${pct(pend)};background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 7px);opacity:.5"></i></div><div class="leg"><span style="--c:${col(u.c)}">Tens ${fmt(got)}</span><span style="--c:var(--mute)">Faltam receber ${fmt(pend)}${pn.length?' ('+esc(pn.join(', '))+')':''}</span>${lost>0.005?`<span style="--c:var(--line)">Já não contam ${fmt(lost)}</span>`:''}</div>${rows}`:'<p class="note">Ainda sem componentes. Toca em "editar cadeira" para as pôr.</p>'}${u.note?`<p class="note">${esc(u.note)}</p>`:''}</div>`}).join('')+`<button class="btn" data-ucx="new" style="width:100%">+ Adicionar cadeira</button>`};
+return H+`<div class="uc"><h3>${tag(u.c)}${esc(u.n)}</h3><button class="lk" data-ucx="${ui}">editar cadeira</button>${u.p.length?`<div class="big">${fmt(got)} <small>de 20 valores já garantidos</small></div><div class="meter"><i style="width:${pct(got)};background:${col(u.c)}"></i><i style="width:${pct(pend)};background:repeating-linear-gradient(45deg,var(--mute) 0 3px,transparent 3px 7px);opacity:.5"></i></div><div class="leg"><span style="--c:${col(u.c)}">Tens ${fmt(got)}</span><span style="--c:var(--mute)">Faltam receber ${fmt(pend)}${pn.length?' ('+esc(pn.join(', '))+')':''}</span>${lost>0.005?`<span style="--c:var(--line)">Já não contam ${fmt(lost)}</span>`:''}</div>${rows}`:'<p class="note">Ainda sem componentes. Toca em "editar cadeira" para as pôr.</p>'}${u.note?`<p class="note">${esc(u.note)}</p>`:''}</div>`}).join('')+`<button class="btn" data-ucx="new" style="width:100%">+ Adicionar cadeira</button>`};
 const calc=u=>{let got=0,pend=0;for(const[id,nm,val,sc,g0,grp]of u.p){
 if(grp){const per=val/grp.best,L=[];for(let i=1;i<=grp.n;i++){const gv=S.grades[id+i];L.push(gv===undefined?null:gv)}
 const top=a=>a.sort((x,y)=>y-x).slice(0,grp.best).reduce((s,x)=>s+x,0),gG=top(L.filter(v=>v!==null).map(v=>v/sc*per)),pot=top(L.map(v=>v===null?per:v/sc*per));got+=gG;pend+=pot-gG;continue}
@@ -302,11 +307,11 @@ return{got,pend,done:u.p.length>0&&pend<0.005}};
 let resetArm=0;
 const rPerc=()=>{const UCL=CFG.uc,tot=UCL.reduce((s,u)=>s+(+u.e||0),0)||1;document.getElementById('ttl').textContent='Percurso';document.getElementById('sub').textContent=`${CFG.sem??'1.º semestre'} · ${tot} ECTS`;
 let fin=[],ects=0;
-const rows=UCL.map(u=>{const c=calc(u);let st;if(c.done){const f=Math.round(c.got);fin.push([f,u.e]);if(f>=10){ects+=+u.e;st=`Nota final: <b>${fmt(c.got)}</b> (${f} valores) · aprovada`}else st=`Nota final: <b>${fmt(c.got)}</b> · por aprovar`}else st=`Em curso · já garantiste ${fmt(c.got)} de 20 valores`;
-return`<div class="pc"><span>${tag(u.c)}<span class="nm">${esc(u.n)}</span></span><span class="ects">${esc(u.e)}<small>ECTS</small></span><span class="sub">Pesa ${Math.round(u.e/tot*100)}% da média do semestre · ${st}</span></div>`}).join('');
+const SO=UCL.slice().sort((a,b)=>(a.s||1)-(b.s||1));const rows=SO.map((u,oi)=>{const H=oi===0||(SO[oi-1].s||1)!==(u.s||1)?`<h3 class="sec">${u.s||1}.º semestre · ${SO.filter(x=>(x.s||1)===(u.s||1)).reduce((s,x)=>s+(+x.e||0),0)} ECTS</h3>`:'';const c=calc(u);let st;if(c.done){const f=Math.round(c.got);fin.push([f,u.e]);if(f>=10){ects+=+u.e;st=`Nota final: <b>${fmt(c.got)}</b> (${f} valores) · aprovada`}else st=`Nota final: <b>${fmt(c.got)}</b> · por aprovar`}else st=u.p.length?`Em curso · já garantiste ${fmt(c.got)} de 20 valores`:'Ainda sem avaliação definida';
+return H+`<div class="pc"><span>${tag(u.c)}<span class="nm">${esc(u.n)}</span></span><span class="ects">${esc(u.e)}<small>ECTS</small></span><span class="sub">Pesa ${Math.round(u.e/(SO.filter(x=>(x.s||1)===(u.s||1)).reduce((s,x)=>s+(+x.e||0),0)||1)*100)}% da média do semestre · ${st}</span></div>`}).join('');
 const fe=fin.reduce((s,x)=>s+x[1],0),avg=fe?fin.reduce((s,x)=>s+x[0]*x[1],0)/fe:null;
 document.getElementById('v-perc').innerHTML=`<div class="kp"><div><b>${ects} / ${tot}</b><span>ECTS concluídos</span></div><div><b>${avg===null?'—':fmt(avg)}</b><span>${avg===null?'Média: aparece quando saírem as notas finais':'Média ponderada das cadeiras concluídas'}</span></div></div>
-<div class="stk">${UCL.map(u=>`<i style="width:${u.e/tot*100}%;background:${col(u.c)}" title="${esc(u.c)}"></i>`).join('')}</div><div class="leg">${UCL.map(u=>`<span style="--c:${col(u.c)}">${esc(u.c)} ${esc(u.e)}</span>`).join('')}</div>${rows}
+<div class="stk">${SO.map(u=>`<i style="width:${u.e/tot*100}%;background:${col(u.c)}" title="${esc(u.c)}"></i>`).join('')}</div><div class="leg">${SO.map(u=>`<span style="--c:${col(u.c)}">${esc(u.c)} ${esc(u.e)}</span>`).join('')}</div>${rows}
 <p class="note">A média é ponderada pelos créditos: uma cadeira de 6 ECTS conta o dobro de uma de 3 ECTS. As notas finais são calculadas a partir do separador Notas e arredondadas às unidades. Confirma no regulamento da faculdade as regras exatas de arredondamento.</p>
 <div class="uc" style="margin-top:22px"><h3>Os teus dados</h3><p class="note" style="margin-top:10px">Tudo o que mudas (aulas, avaliações, cadeiras, notas e tarefas) fica guardado só neste telemóvel, e ninguém mais o vê. Guarda uma cópia de vez em quando, e usa-a para passares tudo para outro telemóvel.</p><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-exp="1">Guardar cópia</button><button class="btn" data-impb="1">Recuperar cópia</button></div>
 <p class="note">Mudaste alguma coisa sem querer? Podes voltar ao horário, às avaliações e às cadeiras originais. As tuas notas e tarefas ficam.</p><div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-reset="1"${S.cfg?'':' disabled'}>${resetArm?'Toca outra vez para confirmar':S.cfg?'Voltar ao original':'Está tudo como o original'}</button></div></div>`};
@@ -357,8 +362,8 @@ sh.hidden=true;cur=d;view=view==='aval'&&k==='aval'?'aval':'dia';sel();if(change
 // ---------- folha "Editar cadeira" ----------
 const us=$('ucsheet');let UE=null;
 const cmpRow=(p,dt)=>{const[id,nm,val,sc,,grp]=p;return`<div class="cmp" data-id="${esc(id)}"${grp?` data-grp="1"`:''}><label>Componente<input class="c-n" value="${esc(nm)}" required></label><div class="row2"><label>Vale (valores)<input class="c-v" inputmode="decimal" value="${String(val).replace('.',',')}" required></label><label>Nota de 0 a<input class="c-s" inputmode="decimal" value="${String(sc).replace('.',',')}" required></label></div>${grp?`<div class="row2"><label>Quantos quizzes<input class="c-q" type="number" min="1" value="${grp.n}"></label><label>Contam os melhores<input class="c-b" type="number" min="1" value="${grp.best}"></label></div>`:`<label>Data<input class="c-d" type="date" value="${esc(dt||'')}"></label>`}<button type="button" class="del" data-rmc="1">tirar esta componente</button></div>`};
-const openUc=i=>{UE=i==='new'?null:+i;const u=UE===null?{c:'',n:'',e:6,p:[],note:''}:CFG.uc[UE];
-$('u-ttl').textContent=UE===null?'Nova cadeira':'Editar cadeira';$('u-c').value=u.c;$('u-n').value=u.n;$('u-e').value=u.e;$('u-no').value=u.note||'';
+const openUc=i=>{UE=i==='new'?null:+i;const u=UE===null?{c:'',n:'',e:6,s:1,p:[],note:''}:CFG.uc[UE];
+$('u-ttl').textContent=UE===null?'Nova cadeira':'Editar cadeira';$('u-c').value=u.c;$('u-n').value=u.n;$('u-e').value=u.e;$('u-no').value=u.note||'';$('u-s').value=String(u.s||1);const ck=col(u.c||'x');$('u-cor').value=/^#[0-9a-f]{6}$/i.test(ck)?ck:(getComputedStyle(document.documentElement).getPropertyValue(ck.slice(4,-1)).trim()||'#b9a1ff');
 $('u-list').innerHTML=u.p.map(p=>cmpRow(p,CFG.dt[p[0]])).join('');$('u-del').hidden=UE===null;$('u-del').dataset.arm='';$('u-del').textContent='Apagar cadeira';us.hidden=false};
 const num=s=>+String(s).trim().replace(',','.');
 $('u-add').addEventListener('click',()=>{$('u-list').insertAdjacentHTML('beforeend',cmpRow(['k'+Date.now().toString(36),'',1,20,null],''));$('u-list').lastElementChild.querySelector('input').focus()});
@@ -371,7 +376,7 @@ const p=[];for(const r of $('u-list').querySelectorAll('.cmp')){const id=r.datas
 if(!(val>0)||!(sc>0)){toast('Escreve números maiores que 0 em "Vale" e "Nota de 0 a"');return}
 if(r.dataset.grp){p.push([id,nm,val,sc,null,{n:Math.max(1,+r.querySelector('.c-q').value||1),best:Math.max(1,+r.querySelector('.c-b').value||1)}])}
 else{p.push([id,nm,val,sc,null]);const d=r.querySelector('.c-d').value;if(d)CFG.dt[id]=d;else delete CFG.dt[id]}}
-const u={c,n:$('u-n').value.trim()||c,e:Math.max(0,num($('u-e').value)||0),p,note:$('u-no').value.trim()};
+const u={c,s:+$('u-s').value||1,cor:$('u-cor').value,n:$('u-n').value.trim()||c,e:Math.max(0,num($('u-e').value)||0),p,note:$('u-no').value.trim()};
 if(old&&old.c!==c){for(const r of CFG.rec)if(r.c===old.c)r.c=c;for(const v of CFG.ev)if(v.c===old.c)v.c=c;for(const m of S.mine)if(m.c===old.c)m.c=c}
 if(UE===null)CFG.uc.push(u);else CFG.uc[UE]=u;us.hidden=true;commit();toast('Cadeira guardada')});
 $('u-c').addEventListener('input',e=>e.target.setCustomValidity(''));
