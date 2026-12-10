@@ -1,6 +1,6 @@
 // Petri: guarda a app no telemóvel para abrir sem internet.
 // Ao mudar o index.html, sobe o número da versão para os telemóveis receberem a nova.
-const V='petri-curso-v2';
+const V='petri-curso-v3';
 const F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 const FONTES=['https://fonts.googleapis.com','https://fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)));self.skipWaiting()});

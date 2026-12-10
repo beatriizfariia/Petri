@@ -134,6 +134,7 @@ h3.sec{font-size:19px;margin:24px 0 4px}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.dg{color:#e5484d}.btn[disabled]{opacity:.5;cursor:default}
 .sheet form{max-height:92vh;overflow-y:auto;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.sheet textarea,.note textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font:inherit;font-size:16px;color:inherit;resize:vertical;width:100%}
 .hint{margin:0;font-size:13.5px;color:var(--mute)}.hint:empty{display:none}
 [hidden]{display:none!important}
 .cmp{border-top:1px solid var(--line);padding-top:10px;margin-bottom:6px;display:grid;gap:8px}
@@ -165,7 +166,7 @@ h3.sec{font-size:19px;margin:24px 0 4px}
       <label>Duração (min)<input id="f-m" type="number" min="0" step="5" value="60"></label>
       <label>Cadeira ou tipo<select id="f-c"></select></label>
     </div>
-    <label id="w-n">Nota, sala ou professor (opcional)<input id="f-n" placeholder="Ex.: sala 2.4.16"></label>
+    <label id="w-n"><span id="l-n">Nota, sala ou professor (opcional)</span><textarea id="f-n" rows="1" placeholder="Ex.: sala 2.4.16"></textarea></label>
     <label id="w-w" hidden>Peso (opcional)<input id="f-w" placeholder="Ex.: 2 valores"></label>
     <label class="chk" id="w-r"><input id="f-r" type="checkbox">Repete todas as semanas</label>
     <label id="w-u" hidden>Repete até (opcional)<input id="f-u" type="date"></label>
@@ -228,9 +229,9 @@ rec:Object.entries(CL).flatMap(([wd,a])=>a.map((c,i)=>({id:`c${wd}-${i}`,wd:+wd,
 ev:P.map(p=>({id:`p|${p[0]}|${p[1]}|${p[4]}`,d:p[0],h:p[1],m:p[2]||0,c:p[3],t:p[4],n:p[5]||'',w:p[7]||''})),
 ex:{'r|c4-1|2026-12-10':{t:'TAM · Seminário: Biological Security as a Pillar of Societal Resilience',n:'Ricardo Dias (DB-FCUL) · Sala 2.4.16'},
 'r|c4-1|2026-12-17':{t:'TAM · Seminário: Biological Resilience: Protecting Life and Society',n:'Ricardo Dias (DB-FCUL) · Sala 2.4.16'}},
-uc:UC,dt:DT,hol:HOL}));
+uc:UC,dt:DT,hol:HOL,epocas:'Época normal: 5 a 19 jan · Recurso: 22 jan a 5 fev · 2.º semestre: 15 fev',sem:'1.º semestre'}));
 let S={done:{},mine:[],mv:{},grades:{}};try{const x=JSON.parse(localStorage.getItem('petri-v1')||'{}');S.done=x.done||{};S.mine=Array.isArray(x.mine)?x.mine:[];S.grades=x.grades||{};S.mv=x.mv||{};if(x.cfg&&Array.isArray(x.cfg.rec))S.cfg=x.cfg}catch(e){}
-let CFG;const loadCfg=()=>{CFG=S.cfg||DEF();for(const k of['rec','ev','uc'])if(!Array.isArray(CFG[k]))CFG[k]=[];for(const k of['ex','dt','hol'])if(!CFG[k]||typeof CFG[k]!=='object')CFG[k]={}};loadCfg();
+let CFG;const loadCfg=()=>{CFG=S.cfg||DEF();for(const k of['rec','ev','uc'])if(!Array.isArray(CFG[k]))CFG[k]=[];for(const k of['ex','dt','hol'])if(!CFG[k]||typeof CFG[k]!=='object')CFG[k]={};if(CFG.epocas===undefined||CFG.sem===undefined){const D=DEF();if(CFG.epocas===undefined)CFG.epocas=D.epocas;if(CFG.sem===undefined)CFG.sem=D.sem}};loadCfg();
 const save=()=>{try{localStorage.setItem('petri-v1',JSON.stringify(S))}catch(e){}};
 const commit=()=>{S.cfg=CFG;save();render()};
 const ucs=()=>CFG.uc.map(u=>u.c);
@@ -276,9 +277,9 @@ document.getElementById('v-semana').innerHTML=h};
 const rAval=()=>{document.getElementById('ttl').textContent='Avaliações';document.getElementById('sub').textContent='Peso e matéria de cada uma';
 const A=allAval(),r=x=>{const d=pd(x.d),dd=days(x.d);return`<div class="av${dd<0?' past':''}"><div class="dt">${d.getDate()}<small>${W[d.getDay()].slice(0,3)} ${M[d.getMonth()]}</small></div><div>${tag(x.cat)}${esc(x.t)}${x.n&&dd>=0?`<details class="ms"><summary>O que sai</summary>${esc(x.n)}</details>`:''}<span class="lks">${edl(x,x.d)}</span></div><div class="w">${esc(x.w)}<small>${dd<0?'passou':dd===0?'hoje':dd===1?'amanhã':dd+' dias'}</small></div></div>`};
 const G={};for(const x of A){const k=x.d.slice(0,7);(G[k]=G[k]||[]).push(x)}
-document.getElementById('v-aval').innerHTML=(A.length?Object.entries(G).map(([k,L],i)=>{const[y,m]=k.split('-');return`<h3 class="sec"${i?'':' style="margin-top:0"'}>${M[+m-1][0].toUpperCase()+M[+m-1].slice(1)} ${y}</h3>${L.map(r).join('')}`}).join(''):'<p class="empty">Ainda não há avaliações. Toca em + e escolhe "Avaliação".</p>')+`<p class="note">Época normal: 5 a 19 jan · Recurso: 22 jan a 5 fev · 2.º semestre: 15 fev</p>`};
+document.getElementById('v-aval').innerHTML=(A.length?Object.entries(G).map(([k,L],i)=>{const[y,m]=k.split('-');return`<h3 class="sec"${i?'':' style="margin-top:0"'}>${M[+m-1][0].toUpperCase()+M[+m-1].slice(1)} ${y}</h3>${L.map(r).join('')}`}).join(''):'<p class="empty">Ainda não há avaliações. Toca em + e escolhe "Avaliação".</p>')+(edNote==='epocas'?`<form class="note" data-note="epocas" style="display:grid;gap:8px"><textarea rows="3" aria-label="Datas das épocas">${esc(CFG.epocas??'')}</textarea><div class="acts"><button class="btn p">Guardar</button></div></form>`:`<p class="note">${esc(CFG.epocas??'')} <button class="lk" data-ednote="epocas">editar</button></p>`)};
 const dl=id=>{const d=CFG.dt[id];if(!d)return'<br>';const x=pd(d),n=days(d);return`<span class="dt">${W[x.getDay()].slice(0,3)}, ${x.getDate()} ${M[x.getMonth()]}${n>=0?` · ${n===0?'hoje':n===1?'amanhã':'daqui a '+n+' dias'}`:''}</span>`};
-let editing=null;
+let editing=null,edNote=null;
 const fmt=x=>(Math.round(x*100)/100).toLocaleString('pt-PT',{maximumFractionDigits:2});
 const rNotas=()=>{document.getElementById('ttl').textContent='Notas';document.getElementById('sub').textContent='Valores de 0 a 20 em cada cadeira';
 document.getElementById('v-notas').innerHTML=CFG.uc.map((u,ui)=>{let got=0,pend=0,lost=0,pn=[];
@@ -299,7 +300,7 @@ const top=a=>a.sort((x,y)=>y-x).slice(0,grp.best).reduce((s,x)=>s+x,0),gG=top(L.
 const g=S.grades[id]!==undefined?S.grades[id]:g0;if(g!==null&&g!==undefined)got+=g/sc*val;else pend+=val}
 return{got,pend,done:u.p.length>0&&pend<0.005}};
 let resetArm=0;
-const rPerc=()=>{const UCL=CFG.uc,tot=UCL.reduce((s,u)=>s+(+u.e||0),0)||1;document.getElementById('ttl').textContent='Percurso';document.getElementById('sub').textContent=`1.º semestre · ${tot} ECTS`;
+const rPerc=()=>{const UCL=CFG.uc,tot=UCL.reduce((s,u)=>s+(+u.e||0),0)||1;document.getElementById('ttl').textContent='Percurso';document.getElementById('sub').textContent=`${CFG.sem??'1.º semestre'} · ${tot} ECTS`;
 let fin=[],ects=0;
 const rows=UCL.map(u=>{const c=calc(u);let st;if(c.done){const f=Math.round(c.got);fin.push([f,u.e]);if(f>=10){ects+=+u.e;st=`Nota final: <b>${fmt(c.got)}</b> (${f} valores) · aprovada`}else st=`Nota final: <b>${fmt(c.got)}</b> · por aprovar`}else st=`Em curso · já garantiste ${fmt(c.got)} de 20 valores`;
 return`<div class="pc"><span>${tag(u.c)}<span class="nm">${esc(u.n)}</span></span><span class="ects">${esc(u.e)}<small>ECTS</small></span><span class="sub">Pesa ${Math.round(u.e/tot*100)}% da média do semestre · ${st}</span></div>`}).join('');
@@ -309,7 +310,7 @@ document.getElementById('v-perc').innerHTML=`<div class="kp"><div><b>${ects} / $
 <p class="note">A média é ponderada pelos créditos: uma cadeira de 6 ECTS conta o dobro de uma de 3 ECTS. As notas finais são calculadas a partir do separador Notas e arredondadas às unidades. Confirma no regulamento da faculdade as regras exatas de arredondamento.</p>
 <div class="uc" style="margin-top:22px"><h3>Os teus dados</h3><p class="note" style="margin-top:10px">Tudo o que mudas (aulas, avaliações, cadeiras, notas e tarefas) fica guardado só neste telemóvel, e ninguém mais o vê. Guarda uma cópia de vez em quando, e usa-a para passares tudo para outro telemóvel.</p><div class="acts" style="justify-content:flex-start;flex-wrap:wrap;margin-top:12px"><button class="btn p" data-exp="1">Guardar cópia</button><button class="btn" data-impb="1">Recuperar cópia</button></div>
 <p class="note">Mudaste alguma coisa sem querer? Podes voltar ao horário, às avaliações e às cadeiras originais. As tuas notas e tarefas ficam.</p><div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-reset="1"${S.cfg?'':' disabled'}>${resetArm?'Toca outra vez para confirmar':S.cfg?'Voltar ao original':'Está tudo como o original'}</button></div></div>`};
-document.addEventListener('submit',e=>{const f=e.target;if(!f.dataset||!f.dataset.g)return;e.preventDefault();const raw=f.querySelector('input').value.trim().replace(',','.'),sc=+f.dataset.sc;
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset&&f.dataset.note){e.preventDefault();CFG[f.dataset.note]=f.querySelector('textarea').value.trim();edNote=null;commit();toast('Guardado');return}if(!f.dataset||!f.dataset.g)return;e.preventDefault();const raw=f.querySelector('input').value.trim().replace(',','.'),sc=+f.dataset.sc;
 if(raw===''){delete S.grades[f.dataset.g]}else{const v=+raw;if(!isFinite(v)||v<0||v>sc){f.querySelector('input').setCustomValidity(`Escreve um número de 0 a ${sc}`);f.querySelector('input').reportValidity();return}S.grades[f.dataset.g]=v}
 editing=null;save();render()});
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('form[data-g]'))e.target.setCustomValidity('')});
@@ -322,6 +323,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
 const $=id=>document.getElementById(id),sh=$('sheet');let ED=null;
 const fillCats=v=>{const L=[['Meu','Meu'],...ucs().map(c=>[c,c]),['Vida','Pessoal'],['Trabalho','Trabalho']];$('f-c').innerHTML=L.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('');$('f-c').value=L.some(x=>x[0]===v)?v:'Meu'};
 const syncForm=()=>{const k=$('f-k').value,rep=$('f-r').checked;$('w-w').hidden=k!=='aval';$('w-r').hidden=k==='aval'||k==='feriado';$('w-u').hidden=!rep||k==='aval'||k==='feriado';$('w-o').hidden=!(ED&&ED.src==='rec');for(const id of['w-hm','w-cn','w-n'])$(id).hidden=k==='feriado';
+$('l-n').textContent=k==='aval'?'Matéria (o que sai)':'Nota, sala ou professor (opcional)';$('f-n').rows=k==='aval'?4:1;
 $('f-hint').textContent=k==='feriado'?'Nesse dia as aulas não aparecem.':ED&&ED.src==='rec'&&!$('f-o').checked?'As mudanças valem para todas as semanas.':''};
 const openSheet=(ed,ds)=>{ED=ed;const f=$('frm');f.reset();$('f-del').hidden=!ed;$('f-del').textContent='Apagar';$('f-del').dataset.arm='';
 let o={t:'',d:ds||cur,h:'16:00',m:60,c:'Meu',n:'',k:'tarefa',w:'',r:false,u:''};
@@ -378,6 +380,7 @@ $('u-c').addEventListener('input',e=>e.target.setCustomValidity(''));
 document.addEventListener('click',e=>{const t=e.target;if(!t.dataset)return;
 if(t.dataset.edit){openSheet({src:t.dataset.edit,id:t.dataset.sid,ds:t.dataset.ds},t.dataset.ds);return}
 if(t.dataset.ucx!==undefined){openUc(t.dataset.ucx);return}
+if(t.dataset.ednote){edNote=t.dataset.ednote;render();const a=document.querySelector('form[data-note] textarea');if(a)a.focus();return}
 if(t.dataset.delhol){delete CFG.hol[t.dataset.delhol];commit();return}
 if(t.dataset.reset){if(!resetArm){resetArm=1;render();setTimeout(()=>{resetArm=0;if(view==='perc')render()},5000);return}resetArm=0;delete S.cfg;save();loadCfg();render();toast('Voltou tudo ao original');return}
 if(t.dataset.exp){exportar();return}
