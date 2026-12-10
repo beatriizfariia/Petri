@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Petri</title>
+<script>try{var m=localStorage.getItem("petri-tema");if(m==="escuro")document.documentElement.dataset.theme="dark";else if(m==="claro")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,7 +37,7 @@ button,input,select{font:inherit;color:inherit}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 header h1{font-size:clamp(28px,8vw,38px)}
 header p{margin:2px 0 0;color:var(--mute);font-size:15px}
-.nav{display:flex;gap:6px}
+.nav{display:flex;gap:6px}.hd{display:flex;gap:6px;flex-direction:row-reverse}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:20px;display:grid;place-items:center}
 .ib.txt{width:auto;padding:0 12px;font-size:14px;font-weight:600}
 nav.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;margin-bottom:18px;position:sticky;top:8px;z-index:5}
@@ -47,11 +48,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="wrap">
 <header>
   <div><h1 id="ttl">Hoje</h1><p id="sub"></p></div>
-  <div class="nav" id="dnav"><button class="ib" data-d="-1" aria-label="Anterior">‹</button><button class="ib txt" data-d="0">Hoje</button><button class="ib" data-d="1" aria-label="Seguinte">›</button></div>
+  <div class="hd"><button class="ib" id="tm" aria-label="Tema">🌓</button><div class="nav" id="dnav"><button class="ib" data-d="-1" aria-label="Anterior">‹</button><button class="ib txt" data-d="0">Hoje</button><button class="ib" data-d="1" aria-label="Seguinte">›</button></div></div>
 </header>
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="dia" aria-selected="true">Dia</button>
   <button role="tab" data-v="semana" aria-selected="false">Semana</button>
+  <button role="tab" data-v="mes" aria-selected="false">Mês</button>
   <button role="tab" data-v="aval" aria-selected="false">Avaliações</button>
   <button role="tab" data-v="notas" aria-selected="false">Notas</button>
   <button role="tab" data-v="perc" aria-selected="false">Percurso</button>
@@ -70,9 +72,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .it.past:not(.done) .h{color:var(--mute)}
 .ck{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;cursor:pointer;background:var(--bg)}
 .ck:checked{background:var(--acc);border-color:var(--acc)}
-.ck:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck:checked::after{content:"";width:6px;height:11px;border:solid light-dark(#fff,#14151a);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .lks{display:block;margin-top:2px}.lk{border:0;background:none;color:var(--acc);font-size:13px;font-weight:600;cursor:pointer;padding:4px 12px 4px 0;text-decoration:underline}
-#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1b1c22;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;max-width:88vw;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:light-dark(#1b1c22,#eceef3);color:light-dark(#fff,#14151a);padding:12px 16px;border-radius:12px;font-size:14px;max-width:88vw;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .del{display:block;border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer;padding:4px 0;text-decoration:underline}
 .pill{font:600 11px Inter,sans-serif;color:var(--acc);margin-left:6px}
 .note{background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--mute);margin:14px 0 0}
@@ -87,9 +89,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .av .w{font:600 14px Inter,sans-serif;text-align:right;white-space:nowrap}.av .w small{display:block;font-weight:400;color:var(--mute)}
 .av.past{opacity:.45}
 h3.sec{font-size:19px;margin:24px 0 4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal .wh{font:600 12px Inter,sans-serif;color:var(--mute);text-align:center;padding:2px 0 4px}
+.cal button{min-height:66px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:4px 3px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink)}
+.cal button.o{opacity:.35}.cal button.td{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.cal button.td .n{color:var(--acc)}
+.cal .n{font:600 13px/1.2 Outfit,sans-serif}.cal .hol .n{color:var(--mute);text-decoration:line-through}
+.cal .ev{font:700 9.5px/1.25 Inter,sans-serif;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;color:#1b1c22;letter-spacing:-.01em}
+.cal .ev.more{background:var(--card);color:var(--mute)}
+.cal .dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto}.cal .dots i{width:6px;height:6px;border-radius:50%}
 </style>
 <section id="v-dia"></section>
 <section id="v-semana" hidden></section>
+<section id="v-mes" hidden></section>
 <section id="v-aval" hidden></section>
 <style>
 .uc{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
@@ -120,7 +131,7 @@ h3.sec{font-size:19px;margin:24px 0 4px}
 </div>
 
 <style>
-.fab{position:fixed;right:max(18px,calc(50% - 322px));bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:32px;cursor:pointer;box-shadow:0 6px 18px rgb(80 40 160/.35);z-index:9}
+.fab{color:light-dark(#fff,#14151a)!important;position:fixed;right:max(18px,calc(50% - 322px));bottom:calc(22px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:#fff;font-size:32px;cursor:pointer;box-shadow:0 6px 18px rgb(80 40 160/.35);z-index:9}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.35);display:grid;align-items:end;z-index:20}
 .sheet[hidden]{display:none}
 .sheet form{background:var(--bg);border-radius:20px 20px 0 0;padding:20px max(4vw,18px) 26px;max-width:680px;width:100%;margin:0 auto;display:grid;gap:12px}
@@ -131,7 +142,7 @@ h3.sec{font-size:19px;margin:24px 0 4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
 .btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
-.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.p{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#14151a)}
 .btn.dg{color:#e5484d}.btn[disabled]{opacity:.5;cursor:default}
 .sheet form{max-height:92vh;overflow-y:auto;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 .sheet textarea,.note textarea{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font:inherit;font-size:16px;color:inherit;resize:vertical;width:100%}
@@ -278,6 +289,19 @@ const rSem=()=>{const mon=add(cur,-((pd(cur).getDay()+6)%7)),sun=add(mon,6),a=pd
 document.getElementById('sub').textContent=`${a.getDate()} ${M[a.getMonth()]} a ${b.getDate()} ${M[b.getMonth()]}`;
 let h='';for(let k=0;k<7;k++){const ds=add(mon,k),L=items(ds);h+=`<div class="wd${ds===TK?' today':''}"><h3 data-go="${ds}">${esc(lab(ds))}<small>${CFG.hol[ds]?esc(CFG.hol[ds]):(L.length?L.length+(L.length===1?' coisa':' coisas'):'livre')} ›</small></h3>${L.map(i=>`<div class="wr${S.done[i.id]?' done':''}"><span class="h">${hm(i.s)}</span><span>${i.k==='trab'?'':kd(i)}${tag(i.cat)}${esc(i.t)}</span></div>`).join('')}</div>`}
 document.getElementById('v-semana').innerHTML=h};
+const addM=(s,n)=>{const d=pd(s);return key(new Date(d.getFullYear(),d.getMonth()+n,1))};
+const MN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const rMes=()=>{const d0=pd(cur),y=d0.getFullYear(),mo=d0.getMonth(),first=key(new Date(y,mo,1)),start=add(first,-((pd(first).getDay()+6)%7));
+document.getElementById('ttl').textContent=MN[mo];
+let h='<div class="cal">'+['seg','ter','qua','qui','sex','sáb','dom'].map(x=>`<span class="wh">${x}</span>`).join(''),nav=0;const avs=[];
+for(let k=0;k<42;k++){const ds=add(start,k),dd=pd(ds);if(k===35&&dd.getMonth()!==mo)break;const L=items(ds),out=dd.getMonth()!==mo,ho=CFG.hol[ds];
+const ev=L.filter(i=>i.k==='aval'),ot=L.filter(i=>i.k!=='aval');if(!out){nav+=ev.length;avs.push(...ev.map(i=>[ds,i]))}
+h+=`<button data-go="${ds}" class="${out?'o':''}${ds===TK?' td':''}${ho?' hol':''}" aria-label="${esc(lab(ds))}${ev.length?', '+ev.length+(ev.length===1?' avaliação':' avaliações'):''}"><span class="n">${dd.getDate()}</span>${ev.slice(0,2).map(i=>{const c=col(i.cat);return`<span class="ev" style="background:${c}${lum(c)<.3?';color:#fff':''}">${esc(i.cat)}</span>`}).join('')}${ev.length>2?`<span class="ev more">+${ev.length-2}</span>`:''}${ot.length?`<span class="dots">${ot.slice(0,6).map(i=>`<i style="background:${col(i.cat)}"></i>`).join('')}</span>`:''}</button>`}
+h+='</div>';
+document.getElementById('sub').textContent=`${y} · ${nav?nav+(nav===1?' avaliação':' avaliações'):'sem avaliações'}`;
+h+=`<p class="note" style="font-size:13.5px">As etiquetas são avaliações; as bolinhas são aulas, tarefas e turnos. Toca num dia para o abrir.</p>`;
+if(avs.length)h+=`<h3 class="sec">Avaliações de ${MN[mo].toLowerCase()}</h3>`+avs.map(([ds,i])=>{const x=pd(ds);return`<div class="wr" data-go="${ds}" style="cursor:pointer"><span class="h">${x.getDate()} ${W[x.getDay()].slice(0,3)}</span><span>${tag(i.cat)}${esc(i.t)}${i.w?` <span style="color:var(--mute)">· ${esc(i.w)}</span>`:''}</span></div>`}).join('');
+document.getElementById('v-mes').innerHTML=h};
 const rAval=()=>{document.getElementById('ttl').textContent='Avaliações';document.getElementById('sub').textContent='Peso e matéria de cada uma';
 const A=allAval(),r=x=>{const d=pd(x.d),dd=days(x.d);return`<div class="av${dd<0?' past':''}"><div class="dt">${d.getDate()}<small>${W[d.getDay()].slice(0,3)} ${M[d.getMonth()]}</small></div><div>${tag(x.cat)}${esc(x.t)}${x.n&&dd>=0?`<details class="ms"><summary>O que sai</summary>${esc(x.n)}</details>`:''}<span class="lks">${edl(x,x.d)}</span></div><div class="w">${esc(x.w)}<small>${dd<0?'passou':dd===0?'hoje':dd===1?'amanhã':dd+' dias'}</small></div></div>`};
 const G={};for(const x of A){const k=x.d.slice(0,7);(G[k]=G[k]||[]).push(x)}
@@ -320,8 +344,8 @@ if(raw===''){delete S.grades[f.dataset.g]}else{const v=+raw;if(!isFinite(v)||v<0
 editing=null;save();render()});
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('form[data-g]'))e.target.setCustomValidity('')});
 const sel=()=>{for(const b of document.querySelectorAll('nav.tabs button'))b.setAttribute('aria-selected',b.dataset.v===view)};
-const render=()=>{for(const v of['dia','semana','aval','notas','perc'])document.getElementById('v-'+v).hidden=v!==view;document.getElementById('dnav').style.visibility=view==='aval'||view==='notas'||view==='perc'?'hidden':'visible';
-if(view==='dia')rDia();else if(view==='semana')rSem();else if(view==='aval')rAval();else if(view==='notas')rNotas();else rPerc()};
+const render=()=>{for(const v of['dia','semana','mes','aval','notas','perc'])document.getElementById('v-'+v).hidden=v!==view;document.getElementById('dnav').style.visibility=view==='aval'||view==='notas'||view==='perc'?'hidden':'visible';
+if(view==='dia')rDia();else if(view==='semana')rSem();else if(view==='mes')rMes();else if(view==='aval')rAval();else if(view==='notas')rNotas();else rPerc()};
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;if(e.target.checked)S.done[k]=1;else delete S.done[k];save();render()});
 
 // ---------- folha "Adicionar / Editar" ----------
@@ -395,8 +419,16 @@ if(t.dataset.ad){const r=adiar(t.dataset.ad,t.dataset.ds);if(r&&r.d){save();toas
 if(t.dataset.rp){delete S.mv[t.dataset.rp];save();toast('Bloco reposto no dia original');render();return}
 if(t.dataset.adall){let ok=0,no=0;for(const[id,d]of missed()){const r=adiar(id,d);r&&r.d?ok++:no++}save();toast(`${ok} ${ok===1?'bloco adiado':'blocos adiados'}${no?` · ${no} sem espaço antes da avaliação`:''}`);render();return}
 const g=t.closest('[data-go]');if(g){cur=g.dataset.go;view='dia';sel();render();return}
-const dn=t.closest('#dnav button');if(dn){const n=+dn.dataset.d;cur=n===0?TK:add(cur,view==='semana'?n*7:n);render();return}
+const dn=t.closest('#dnav button');if(dn){const n=+dn.dataset.d;cur=n===0?TK:view==='mes'?addM(cur,n):add(cur,view==='semana'?n*7:n);render();return}
 const tb=t.closest('nav.tabs button');if(tb){view=tb.dataset.v;sel();render()}});
+
+// ---------- tema claro / escuro ----------
+const TM={auto:['🌓','Tema: igual ao telemóvel'],escuro:['🌙','Tema: escuro'],claro:['☀️','Tema: claro']};
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const aplicaTema=()=>{let m='auto';try{m=localStorage.getItem('petri-tema')||'auto'}catch(e){}if(!TM[m])m='auto';const r=document.documentElement;if(m==='auto')delete r.dataset.theme;else r.dataset.theme=m==='escuro'?'dark':'light';
+const dark=m==='escuro'||(m==='auto'&&mq.matches);document.querySelector('meta[name=theme-color]').content=dark?'#14151a':'#6b3fd4';const b=$('tm');b.textContent=TM[m][0];b.setAttribute('aria-label',TM[m][1]+'. Toca para mudar');return m};
+$('tm').addEventListener('click',()=>{const o=['auto','escuro','claro'],m=o[(o.indexOf(aplicaTema())+1)%3];try{localStorage.setItem('petri-tema',m)}catch(e){}aplicaTema();toast(TM[m][1])});
+mq.addEventListener&&mq.addEventListener('change',aplicaTema);aplicaTema();
 
 // ---------- cópias ----------
 const exportar=async()=>{const txt=JSON.stringify({app:'petri',v:2,em:new Date().toISOString(),dados:S},null,1),nome=`petri-dados-${TK}.json`;
@@ -407,7 +439,7 @@ Object.assign(S.done,d.done||{});Object.assign(S.mv,d.mv||{});Object.assign(S.gr
 if(d.cfg&&Array.isArray(d.cfg.rec)){S.cfg=d.cfg;loadCfg()}};
 $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{juntar(JSON.parse(await f.text()));save();render();toast('Dados recuperados ✔')}catch(_){toast('Este ficheiro não é uma cópia do Petri')}});
 let sx=null;document.addEventListener('touchstart',e=>{sx=sh.hidden&&us.hidden?e.touches[0].clientX:null},{passive:true});
-document.addEventListener('touchend',e=>{if(sx===null||view==='aval'||view==='notas'||view==='perc')return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>80){cur=add(cur,(dx<0?1:-1)*(view==='semana'?7:1));render()}},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null||view==='aval'||view==='notas'||view==='perc')return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>80){const n=dx<0?1:-1;cur=view==='mes'?addM(cur,n):add(cur,n*(view==='semana'?7:1));render()}},{passive:true});
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 }
